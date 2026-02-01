@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'login page.dart';
 
+// GoogleSignIn instance moved to the login screen implementation.
+
 void main() {
   runApp(const MyApp());
 }

@@ -1,7 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  if (kIsWeb) {
+    // Inisialisasi khusus untuk web
+    (GoogleSignInPlatform.instance as GoogleSignInWeb).initWithParams(
+      const SignInInitParameters(
+        clientId: 'CLIENT_ID_ANDA_DI_SINI.apps.googleusercontent.com',
+        scopes: <String>['email', 'profile'],
+      ),
+    );
+  }
+
   runApp(const EcoLeftApp());
+}
+
+mixin GoogleSignInWeb {
+  void initWithParams(SignInInitParameters signInInitParameters) {}
+}
+
+class SignInInitParameters {
+  const SignInInitParameters({required String clientId, required List<String> scopes});
 }
 
 class EcoLeftApp extends StatelessWidget {
@@ -285,6 +308,37 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  Future<void> _handleGoogleSignIn() async {
+    final manager = GoogleSignIn.instance;
+    try {
+      if (manager.supportsAuthenticate()) {
+        final account = await manager.authenticate();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Berhasil masuk sebagai ${account.email}')),
+        );
+      } else {
+        final account = await manager.attemptLightweightAuthentication();
+        if (!mounted) return;
+        if (account == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Google sign-in tidak didukung di platform ini')),
+          );
+          return;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Berhasil masuk sebagai ${account.email} (lightweight)')),
+        );
+      }
+      // TODO: Lakukan navigasi atau penyimpanan user sesuai kebutuhan
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal sign-in: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -374,7 +428,31 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 30),
-              // Tombol Login
+              // Tombol Google Sign-In
+              SizedBox(
+                width: double.infinity,
+                height: 55,
+                child: OutlinedButton.icon(
+                  onPressed: _handleGoogleSignIn,
+                  icon: const Icon(Icons.login, color: Colors.redAccent),
+                  label: const Text(
+                    'Masuk dengan Google',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Colors.redAccent, width: 1.5),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    backgroundColor: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Tombol Login (email/password)
               SizedBox(
                 width: double.infinity,
                 height: 55,
